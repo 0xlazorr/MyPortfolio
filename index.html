@@ -5,16 +5,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>0xlazorr</title>
-    <meta name="description" content="0xlazorr: Cybersecurity Engineering, Systems Security, Cryptography, and Low-Level Tooling.">
+    <meta name="description" content="0xlazorr - Linux internals, security tooling, and systems engineering.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
         rel="stylesheet">
     <style>
         :root {
             --bg: #09090b;
-            --bg-subtle: #121215;
+            --bg-subtle: #111114;
+            --bg-terminal: #0d0d10;
             --text-main: #f4f4f5;
             --text-muted: #a1a1aa;
             --text-dim: #71717a;
@@ -27,13 +28,14 @@
         html.light {
             --bg: #ffffff;
             --bg-subtle: #f4f4f5;
+            --bg-terminal: #fafafa;
             --text-main: #18181b;
             --text-muted: #52525b;
             --text-dim: #71717a;
             --border: #e4e4e7;
             --border-hover: #d4d4d8;
             --accent: #059669;
-            --accent-dim: rgba(5, 150, 105, 0.12);
+            --accent-dim: rgba(5, 150, 105, 0.1);
         }
 
         * {
@@ -59,11 +61,12 @@
             margin: 0 auto;
         }
 
+        /* Header */
         .header {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            margin-bottom: 36px;
+            margin-bottom: 32px;
         }
 
         .identity {
@@ -96,6 +99,7 @@
             background-color: var(--accent);
             border-radius: 50%;
             display: inline-block;
+            box-shadow: 0 0 8px var(--accent);
         }
 
         .role {
@@ -113,7 +117,7 @@
             font-size: 12px;
             font-family: 'JetBrains Mono', monospace;
             cursor: pointer;
-            transition: all 120ms ease;
+            transition: border-color 120ms ease, color 120ms ease;
         }
 
         .theme-btn:hover {
@@ -121,6 +125,7 @@
             color: var(--text-main);
         }
 
+        /* Typography */
         p {
             color: var(--text-muted);
             margin-bottom: 16px;
@@ -136,7 +141,7 @@
             text-decoration: underline;
             text-decoration-color: var(--border);
             text-underline-offset: 3px;
-            transition: all 120ms ease;
+            transition: color 120ms ease, text-decoration-color 120ms ease;
         }
 
         a:hover {
@@ -144,14 +149,15 @@
             color: var(--accent);
         }
 
+        /* Links row */
         .links-row {
             display: flex;
             flex-wrap: wrap;
-            gap: 14px;
+            gap: 16px;
             font-family: 'JetBrains Mono', monospace;
             font-size: 13px;
-            margin-bottom: 40px;
-            padding-bottom: 24px;
+            margin-bottom: 36px;
+            padding-bottom: 22px;
             border-bottom: 1px solid var(--border);
         }
 
@@ -164,6 +170,222 @@
             color: var(--accent);
         }
 
+        /* Dynamic Terminal Card */
+        .terminal-card {
+            margin: 28px 0 40px;
+            background: var(--bg-terminal);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .terminal-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 10px 14px;
+            background: var(--bg-subtle);
+            border-bottom: 1px solid var(--border);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+        }
+
+        .terminal-meta {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-dim);
+            min-width: 0;
+        }
+
+        .dots {
+            display: inline-flex;
+            gap: 5px;
+        }
+
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--border-hover);
+        }
+
+        .terminal-tabs {
+            display: inline-flex;
+            gap: 4px;
+        }
+
+        .tab-btn {
+            background: transparent;
+            border: 1px solid transparent;
+            color: var(--text-dim);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            padding: 3px 8px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: color 120ms ease, background-color 120ms ease, border-color 120ms ease;
+        }
+
+        .tab-btn:hover {
+            color: var(--text-main);
+        }
+
+        .tab-btn.active {
+            color: var(--accent);
+            background: var(--accent-dim);
+            border-color: rgba(16, 185, 129, 0.28);
+        }
+
+        .terminal-body {
+            padding: 16px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12.5px;
+            line-height: 1.7;
+        }
+
+        .typing-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-main);
+            margin-bottom: 14px;
+            min-height: 22px;
+        }
+
+        .prompt-sign {
+            color: var(--accent);
+            font-weight: 600;
+            user-select: none;
+        }
+
+        .cursor {
+            display: inline-block;
+            width: 7px;
+            height: 14px;
+            background: var(--accent);
+            vertical-align: -2px;
+            margin-left: 2px;
+            animation: blink 1s step-end infinite;
+        }
+
+        @keyframes blink {
+            50% { opacity: 0; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .cursor { animation: none; }
+        }
+
+        .panel {
+            display: none;
+        }
+
+        .panel.active {
+            display: block;
+        }
+
+        .wb-grid {
+            display: grid;
+            grid-template-columns: 92px 1fr;
+            gap: 4px 12px;
+            color: var(--text-muted);
+            padding: 8px 0 4px;
+            border-top: 1px dashed var(--border);
+        }
+
+        .wb-dir {
+            color: var(--accent);
+            font-weight: 500;
+        }
+
+        .ascii-pre {
+            color: var(--text-muted);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            line-height: 1.55;
+            overflow-x: auto;
+            white-space: pre;
+            padding-top: 6px;
+            border-top: 1px dashed var(--border);
+        }
+
+        .ascii-pre .hi {
+            color: var(--accent);
+        }
+
+        .recent-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding-top: 8px;
+            border-top: 1px dashed var(--border);
+        }
+
+        .recent-row {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 10px;
+            text-decoration: none;
+            color: var(--text-main);
+            padding: 4px 6px;
+            margin: 0 -6px;
+            border-radius: 5px;
+            transition: background-color 120ms ease;
+        }
+
+        .recent-row:hover {
+            background: var(--bg-subtle);
+            color: var(--accent);
+        }
+
+        .recent-desc {
+            color: var(--text-dim);
+            font-size: 11.5px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .recent-lang {
+            color: var(--text-dim);
+            font-size: 11px;
+            flex-shrink: 0;
+        }
+
+        .terminal-foot {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 11px 16px;
+            border-top: 1px solid var(--border);
+            background: var(--bg-subtle);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+        }
+
+        .repo-stat {
+            color: var(--text-dim);
+        }
+
+        .gh-cta {
+            color: var(--accent);
+            text-decoration: none;
+            font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .gh-cta:hover {
+            text-decoration: underline;
+            text-underline-offset: 3px;
+        }
+
+        /* Section Headings */
         .section-title {
             font-size: 12px;
             font-family: 'JetBrains Mono', monospace;
@@ -173,54 +395,11 @@
             margin: 40px 0 16px;
         }
 
+        /* Experience List */
         .item-list {
             display: flex;
             flex-direction: column;
-            gap: 16px;
-        }
-
-        .project-item {
-            padding: 12px 0;
-            border-bottom: 1px solid var(--border);
-        }
-
-        .project-item:last-child {
-            border-bottom: none;
-        }
-
-        .project-top {
-            display: flex;
-            justify-content: space-between;
-            align-items: baseline;
             gap: 12px;
-            margin-bottom: 4px;
-        }
-
-        .project-name {
-            font-weight: 600;
-            color: var(--text-main);
-            text-decoration: none;
-            display: inline-flex;
-            align-items: center;
-            gap: 4px;
-        }
-
-        .project-name:hover {
-            color: var(--accent);
-        }
-
-        .project-tag {
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 11px;
-            color: var(--text-dim);
-            flex-shrink: 0;
-        }
-
-        .project-desc {
-            font-size: 14px;
-            color: var(--text-muted);
-            margin-bottom: 0;
-            line-height: 1.5;
         }
 
         .exp-item {
@@ -266,6 +445,7 @@
             margin-bottom: 0;
         }
 
+        /* Stack tags */
         .tags-group {
             display: flex;
             flex-wrap: wrap;
@@ -282,6 +462,7 @@
             color: var(--text-muted);
         }
 
+        /* Contact & Copy */
         .copy-box {
             display: inline-flex;
             align-items: center;
@@ -296,7 +477,7 @@
             cursor: pointer;
             user-select: none;
             margin-top: 8px;
-            transition: all 120ms ease;
+            transition: border-color 120ms ease;
         }
 
         .copy-box:hover {
@@ -308,6 +489,7 @@
             color: var(--text-dim);
         }
 
+        /* Footer */
         footer {
             margin-top: 56px;
             padding-top: 24px;
@@ -333,7 +515,7 @@
                         0xlazorr
                         <span class="status-dot" title="Active"></span>
                     </h1>
-                    <p class="role">cybersecurity &bull; systems security &bull; cryptography</p>
+                    <p class="role">linux internals &bull; security tooling &bull; rust &amp; c</p>
                 </div>
             </div>
             <button id="theme-btn" class="theme-btn" aria-label="Toggle theme">theme</button>
@@ -342,139 +524,91 @@
         <nav class="links-row">
             <a href="https://github.com/0xlazorr" target="_blank" rel="noopener noreferrer">github</a>
             <a href="https://x.com/0xlazorr" target="_blank" rel="noopener noreferrer">x.com</a>
+            <a href="https://t.me/Lazorr1" target="_blank" rel="noopener noreferrer">telegram</a>
+            <a href="https://www.linkedin.com/in/lazarus-ebi" target="_blank" rel="noopener noreferrer">linkedin</a>
             <a href="cv.html">cv</a>
         </nav>
 
         <main>
             <p>
-                Cybersecurity researcher and systems engineer building defensive tooling, cryptographic protocols,
-                static and dynamic analysis utilities, and firmware verifiers in Rust, Python, C, and Bash.
+                I write Linux security tools, sandboxes, and encrypted network utilities in
+                <strong>Rust</strong>, <strong>C</strong>, <strong>Python</strong>, and <strong>Bash</strong>.
             </p>
             <p>
-                Recent repositories cover Linux endpoint monitoring, network and 802.11 intrusion detection,
-                memory-safe vaults, fuzzing with sanitizers, timing side channels, and explicit finite state machine
-                (FSM) protocol design. See the <a href="cv.html">CV</a> for the full list of security projects.
+                Most of my work sits close to the OS: <code>/proc</code>, <code>Landlock</code>, <code>seccomp</code>,
+                raw sockets, binary formats, and applied cryptography.
             </p>
 
-            <h2 class="section-title">Selected Cybersecurity Projects</h2>
-            <div class="item-list">
-                <div class="project-item">
-                    <div class="project-top">
-                        <a href="https://github.com/0xlazorr/warden-edr" target="_blank" rel="noopener noreferrer"
-                            class="project-name">
-                            warden-edr <span>&nearr;</span>
-                        </a>
-                        <span class="project-tag">Rust / Linux EDR</span>
+            <!-- Dynamic Terminal Workbench leading to GitHub -->
+            <section class="terminal-card" aria-label="Interactive GitHub workbench">
+                <div class="terminal-bar">
+                    <div class="terminal-meta">
+                        <span class="dots" aria-hidden="true">
+                            <span class="dot"></span>
+                            <span class="dot"></span>
+                            <span class="dot"></span>
+                        </span>
+                        <span>0xlazorr@linux</span>
                     </div>
-                    <p class="project-desc">
-                        Linux endpoint monitor and /proc memory anomaly hunter detecting unbacked RWX mappings, process masquerading, and SHA-256 file integrity drift.
-                    </p>
+                    <div class="terminal-tabs" role="tablist">
+                        <button type="button" class="tab-btn active" data-tab="workbench" role="tab" aria-selected="true">workbench</button>
+                        <button type="button" class="tab-btn" data-tab="whoami" role="tab" aria-selected="false">whoami</button>
+                        <button type="button" class="tab-btn" data-tab="recent" role="tab" aria-selected="false">recent</button>
+                    </div>
                 </div>
 
-                <div class="project-item">
-                    <div class="project-top">
-                        <a href="https://github.com/0xlazorr/aegis-nids" target="_blank" rel="noopener noreferrer"
-                            class="project-name">
-                            aegis-nids <span>&nearr;</span>
-                        </a>
-                        <span class="project-tag">Rust / NIDS</span>
+                <div class="terminal-body">
+                    <div class="typing-row">
+                        <span class="prompt-sign">$</span>
+                        <span><span id="typed-text">Linux internals &amp; security engineering</span><span class="cursor" aria-hidden="true"></span></span>
                     </div>
-                    <p class="project-desc">
-                        Zero-copy packet dissector and intrusion detector with stateful TCP scan tracking, ARP spoofing detection, and DNS Shannon entropy analysis.
-                    </p>
+
+                    <div id="panel-workbench" class="panel active" role="tabpanel">
+                        <div class="wb-grid">
+                            <span class="wb-dir">kernel/</span><span>sandboxes, runtime sensors, /proc monitors</span>
+                            <span class="wb-dir">network/</span><span>packet dissectors, encrypted LAN transfer, tunnels</span>
+                            <span class="wb-dir">crypto/</span><span>AEAD vaults, memory zeroization, secret sharing</span>
+                            <span class="wb-dir">firmware/</span><span>image unpackers, secure boot, serial framing</span>
+                        </div>
+                    </div>
+
+                    <div id="panel-whoami" class="panel" role="tabpanel">
+                        <pre class="ascii-pre"><span class="hi">      .--.</span>         0xlazorr@linux
+<span class="hi">     |o_o |</span>        -----------------------------------------
+<span class="hi">     |:_/ |</span>        os    : Linux (x86_64)
+<span class="hi">    //   \ \</span>       stack : Rust, C, Python, Bash
+<span class="hi">   (|     | )</span>      focus : kernel internals, security, crypto
+<span class="hi">  /'\_   _/`\</span>      rules : fail closed, wipe secrets, explicit states
+<span class="hi">  \___)=(___/</span>      fact  : "Nurses Run" is a palindrome</pre>
+                    </div>
+
+                    <div id="panel-recent" class="panel" role="tabpanel">
+                        <div id="recent-list" class="recent-list">
+                            <span class="recent-desc">loading latest public pushes from github...</span>
+                        </div>
+                    </div>
                 </div>
 
-                <div class="project-item">
-                    <div class="project-top">
-                        <a href="https://github.com/0xlazorr/secrets-vault" target="_blank" rel="noopener noreferrer"
-                            class="project-name">
-                            secrets-vault <span>&nearr;</span>
-                        </a>
-                        <span class="project-tag">Rust / Cryptography</span>
-                    </div>
-                    <p class="project-desc">
-                        Memory-safe encrypted secrets store built with Argon2id, ChaCha20-Poly1305 AEAD, an explicit vault FSM, atomic 0600 storage, and RAM zeroization.
-                    </p>
+                <div class="terminal-foot">
+                    <span id="repo-stat" class="repo-stat">public open-source work</span>
+                    <a href="https://github.com/0xlazorr?tab=repositories" target="_blank" rel="noopener noreferrer" class="gh-cta">
+                        view all on github &nearr;
+                    </a>
                 </div>
-
-                <div class="project-item">
-                    <div class="project-top">
-                        <a href="https://github.com/0xlazorr/e2e-encrypted-chat" target="_blank" rel="noopener noreferrer"
-                            class="project-name">
-                            e2e-encrypted-chat <span>&nearr;</span>
-                        </a>
-                        <span class="project-tag">Python / E2EE</span>
-                    </div>
-                    <p class="project-desc">
-                        End-to-end encrypted TCP chat combining X25519 key exchange, Ed25519 TOFU identity pinning, HKDF-SHA256, and ChaCha20-Poly1305.
-                    </p>
-                </div>
-
-                <div class="project-item">
-                    <div class="project-top">
-                        <a href="https://github.com/0xlazorr/mini-siem" target="_blank" rel="noopener noreferrer"
-                            class="project-name">
-                            mini-siem &amp; log-auto-blocker <span>&nearr;</span>
-                        </a>
-                        <span class="project-tag">Python / Detection &amp; IPS</span>
-                    </div>
-                    <p class="project-desc">
-                        Syslog collector, SQLite event store, and YAML detection rules paired with a sliding-window auth-log blocker backed by nftables sets.
-                    </p>
-                </div>
-
-                <div class="project-item">
-                    <div class="project-top">
-                        <a href="https://github.com/0xlazorr/fuzz-ini-parser" target="_blank" rel="noopener noreferrer"
-                            class="project-name">
-                            fuzz-ini-parser &amp; constant-time-lab <span>&nearr;</span>
-                        </a>
-                        <span class="project-tag">C / Fuzzing &amp; Side Channels</span>
-                    </div>
-                    <p class="project-desc">
-                        Bounds-checked C parser verified with libFuzzer, AddressSanitizer, and UBSan alongside a timing side-channel measurement and constant-time comparison lab.
-                    </p>
-                </div>
-
-                <div class="project-item">
-                    <div class="project-top">
-                        <a href="https://github.com/0xlazorr/toy-secure-boot" target="_blank" rel="noopener noreferrer"
-                            class="project-name">
-                            toy-secure-boot &amp; authenticated-uart <span>&nearr;</span>
-                        </a>
-                        <span class="project-tag">Python / Firmware &amp; Serial</span>
-                    </div>
-                    <p class="project-desc">
-                        ARM Cortex-M Ed25519 bootloader verifier and an authenticated serial framing protocol with byte-wise resync FSM and replay protection.
-                    </p>
-                </div>
-
-                <div class="project-item">
-                    <div class="project-top">
-                        <a href="https://github.com/0xlazorr/custom-sast" target="_blank" rel="noopener noreferrer"
-                            class="project-name">
-                            custom-sast &amp; git-secret-scanner <span>&nearr;</span>
-                        </a>
-                        <span class="project-tag">Python / AppSec</span>
-                    </div>
-                    <p class="project-desc">
-                        Python AST static security linter with alias resolution and a git-history secret scanner combining regex rules with Shannon entropy scoring.
-                    </p>
-                </div>
-            </div>
+            </section>
 
             <h2 class="section-title">Experience</h2>
             <div class="item-list">
                 <div class="exp-item">
                     <div class="exp-top">
                         <div>
-                            <span class="exp-role">Independent Security Researcher &amp; Tool Developer</span> &bull;
+                            <span class="exp-role">Independent Systems &amp; Security Engineer</span> &bull;
                             <span class="exp-company">Open Source</span>
                         </div>
                         <span class="exp-date">2024 - Present</span>
                     </div>
                     <p class="exp-desc">
-                        Building open-source EDR, NIDS, WIDS, SIEM, cryptographic, fuzzing, static analysis, and firmware verification tools in Rust, Python, and C.
+                        Building Linux security tooling, sandboxes, network monitors, cryptographic CLI apps, and firmware utilities in Rust, C, and Python.
                     </p>
                 </div>
 
@@ -520,23 +654,23 @@
 
             <h2 class="section-title">Core Focus</h2>
             <div class="tags-group">
-                <span class="tag">Linux /proc &amp; EDR</span>
-                <span class="tag">NIDS &amp; 802.11 WIDS</span>
-                <span class="tag">SIEM &amp; nftables</span>
+                <span class="tag">Linux Internals</span>
+                <span class="tag">Sandboxing &amp; /proc</span>
+                <span class="tag">Network Security</span>
                 <span class="tag">Applied Cryptography</span>
-                <span class="tag">Fuzzing &amp; Sanitizers</span>
-                <span class="tag">SAST &amp; Secret Scanning</span>
-                <span class="tag">Firmware &amp; Secure Boot</span>
-                <span class="tag">Explicit FSM Design</span>
+                <span class="tag">Reverse Engineering</span>
+                <span class="tag">OWASP</span>
+                <span class="tag">Firmware &amp; Boot</span>
+                <span class="tag">Explicit FSMs</span>
                 <span class="tag">Rust</span>
-                <span class="tag">Python</span>
                 <span class="tag">C</span>
+                <span class="tag">Python</span>
                 <span class="tag">Bash</span>
             </div>
 
             <h2 class="section-title">Contact</h2>
             <p>
-                Open to discussing cybersecurity tooling, systems programming, vulnerability research, and technical collaboration.
+                Open to discussing systems programming, security tooling, and technical collaboration.
             </p>
             <div class="copy-box" id="copy-email" onclick="copyEmail()">
                 <span id="email-text">107036465+0xlazorr@users.noreply.github.com</span>
@@ -546,11 +680,12 @@
 
         <footer>
             <span>0xlazorr</span>
-            <span>&copy; 2026</span>
+            <span id="year">&copy; 2027</span>
         </footer>
     </div>
 
     <script>
+        // Theme toggle
         const themeBtn = document.getElementById('theme-btn');
         function initTheme() {
             if (localStorage.theme === 'light') {
@@ -571,6 +706,154 @@
             localStorage.setItem('theme', isLight ? 'light' : 'dark');
             themeBtn.textContent = isLight ? 'dark' : 'light';
         });
+
+        // Subtle terminal typing loop (respects reduced motion)
+        const phrases = [
+            'Linux internals & security engineering',
+            'Rust | C | Python | Bash',
+            'Breaking & hardening Linux'
+        ];
+        const typedEl = document.getElementById('typed-text');
+        const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (!prefersReducedMotion && typedEl) {
+            let pIdx = 0;
+            let cIdx = phrases[0].length;
+            let deleting = true;
+
+            function tickType() {
+                const current = phrases[pIdx];
+                if (deleting) {
+                    cIdx -= 1;
+                    typedEl.textContent = current.slice(0, Math.max(0, cIdx));
+                    if (cIdx <= 0) {
+                        deleting = false;
+                        pIdx = (pIdx + 1) % phrases.length;
+                        setTimeout(tickType, 320);
+                        return;
+                    }
+                    setTimeout(tickType, 28);
+                } else {
+                    cIdx += 1;
+                    typedEl.textContent = current.slice(0, cIdx);
+                    if (cIdx >= current.length) {
+                        deleting = true;
+                        setTimeout(tickType, 2400);
+                        return;
+                    }
+                    setTimeout(tickType, 48);
+                }
+            }
+            setTimeout(tickType, 2200);
+        }
+
+        // Terminal tab switching
+        const tabBtns = document.querySelectorAll('.tab-btn');
+        const panels = {
+            workbench: document.getElementById('panel-workbench'),
+            whoami: document.getElementById('panel-whoami'),
+            recent: document.getElementById('panel-recent')
+        };
+
+        let recentLoaded = false;
+        tabBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const target = btn.dataset.tab;
+                tabBtns.forEach(b => {
+                    const active = b === btn;
+                    b.classList.toggle('active', active);
+                    b.setAttribute('aria-selected', String(active));
+                });
+                Object.entries(panels).forEach(([key, el]) => {
+                    el.classList.toggle('active', key === target);
+                });
+                if (target === 'recent' && !recentLoaded) {
+                    loadRecentRepos();
+                }
+            });
+        });
+
+        // Live GitHub metadata (cached in sessionStorage, safe DOM nodes only)
+        async function loadGithubSummary() {
+            const statEl = document.getElementById('repo-stat');
+            const cacheKey = 'gh_user_0xlazorr_v1';
+            try {
+                let data = null;
+                const cached = sessionStorage.getItem(cacheKey);
+                if (cached) {
+                    data = JSON.parse(cached);
+                } else {
+                    const res = await fetch('https://api.github.com/users/0xlazorr');
+                    if (res.ok) {
+                        data = await res.json();
+                        sessionStorage.setItem(cacheKey, JSON.stringify({ public_repos: data.public_repos }));
+                    }
+                }
+                if (data && typeof data.public_repos === 'number') {
+                    statEl.textContent = `${data.public_repos} public repos on github`;
+                }
+            } catch {
+                // Keep quiet static fallback
+            }
+        }
+        loadGithubSummary();
+
+        async function loadRecentRepos() {
+            recentLoaded = true;
+            const listEl = document.getElementById('recent-list');
+            const cacheKey = 'gh_recent_0xlazorr_v1';
+            try {
+                let items = null;
+                const cached = sessionStorage.getItem(cacheKey);
+                if (cached) {
+                    items = JSON.parse(cached);
+                } else {
+                    const res = await fetch('https://api.github.com/users/0xlazorr/repos?sort=pushed&per_page=10');
+                    if (!res.ok) throw new Error('API unavailable');
+                    const raw = await res.json();
+                    items = raw
+                        .filter(r => r && !r.fork && r.name !== '0xlazorr' && r.name !== 'MyPortfolio')
+                        .slice(0, 4)
+                        .map(r => ({
+                            name: r.name,
+                            url: r.html_url,
+                            lang: r.language || 'Code'
+                        }));
+                    sessionStorage.setItem(cacheKey, JSON.stringify(items));
+                }
+
+                listEl.textContent = '';
+                if (!items || items.length === 0) {
+                    throw new Error('empty');
+                }
+                items.forEach(repo => {
+                    const a = document.createElement('a');
+                    a.className = 'recent-row';
+                    a.href = repo.url;
+                    a.target = '_blank';
+                    a.rel = 'noopener noreferrer';
+
+                    const left = document.createElement('span');
+                    left.textContent = `${repo.name} \u2197`;
+
+                    const right = document.createElement('span');
+                    right.className = 'recent-lang';
+                    right.textContent = repo.lang;
+
+                    a.appendChild(left);
+                    a.appendChild(right);
+                    listEl.appendChild(a);
+                });
+            } catch {
+                listEl.textContent = '';
+                const a = document.createElement('a');
+                a.className = 'recent-row';
+                a.href = 'https://github.com/0xlazorr?tab=repositories';
+                a.target = '_blank';
+                a.rel = 'noopener noreferrer';
+                a.textContent = 'browse repositories directly on github \u2197';
+                listEl.appendChild(a);
+            }
+        }
 
         function copyEmail() {
             const email = '107036465+0xlazorr@users.noreply.github.com';
