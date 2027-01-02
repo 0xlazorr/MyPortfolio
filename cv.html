@@ -23,19 +23,23 @@
         }
 
         html.light {
-            --bg: #f6f6f3;
-            --bg-subtle: #ffffff;
-            --text-main: #111113;
-            --text-muted: #45454d;
-            --text-dim: #6e6e77;
-            --border: #e1e1db;
-            --accent: #047857;
+            --bg: #ffffff;
+            --bg-subtle: #f4f4f5;
+            --text-main: #18181b;
+            --text-muted: #52525b;
+            --text-dim: #71717a;
+            --border: #e4e4e7;
+            --accent: #059669;
         }
 
         * {
             box-sizing: border-box;
             margin: 0;
             padding: 0;
+        }
+
+        html {
+            -webkit-text-size-adjust: 100%;
         }
 
         body {
@@ -50,6 +54,7 @@
         }
 
         .container {
+            width: 100%;
             max-width: 720px;
             margin: 0 auto;
         }
@@ -58,6 +63,8 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
+            flex-wrap: wrap;
+            gap: 10px 16px;
             margin-bottom: 32px;
             font-family: 'JetBrains Mono', monospace;
             font-size: 12px;
@@ -74,15 +81,16 @@
 
         .actions {
             display: flex;
-            gap: 12px;
+            flex-wrap: wrap;
+            gap: 10px;
         }
 
         button.btn-sm {
-            background: var(--bg-subtle);
+            background: none;
             border: 1px solid var(--border);
             color: var(--text-muted);
-            padding: 5px 9px;
-            border-radius: 5px;
+            padding: 4px 8px;
+            border-radius: 4px;
             font-family: 'JetBrains Mono', monospace;
             font-size: 12px;
             cursor: pointer;
@@ -116,7 +124,7 @@
         .contacts {
             display: flex;
             flex-wrap: wrap;
-            gap: 12px;
+            gap: 6px 12px;
             font-family: 'JetBrains Mono', monospace;
             font-size: 12px;
             color: var(--text-muted);
@@ -126,6 +134,8 @@
         .entry-top a {
             color: var(--text-main);
             text-decoration: none;
+            overflow-wrap: anywhere;
+            word-break: break-word;
         }
 
         .contacts a {
@@ -156,6 +166,7 @@
         p {
             color: var(--text-muted);
             margin-bottom: 12px;
+            overflow-wrap: break-word;
         }
 
         .entry {
@@ -165,10 +176,16 @@
         .entry-top {
             display: flex;
             justify-content: space-between;
-            gap: 12px;
+            align-items: baseline;
+            gap: 6px 12px;
             font-weight: 600;
             color: var(--text-main);
             margin-bottom: 2px;
+        }
+
+        .entry-top > :first-child {
+            min-width: 0;
+            overflow-wrap: break-word;
         }
 
         .entry-meta {
@@ -188,6 +205,60 @@
 
         li {
             margin-bottom: 4px;
+            overflow-wrap: break-word;
+        }
+
+        @media screen and (max-width: 600px) {
+            body {
+                padding: 24px 16px 56px;
+            }
+
+            .top-nav {
+                margin-bottom: 24px;
+            }
+
+            button.btn-sm {
+                padding: 6px 10px;
+            }
+
+            .header {
+                margin-bottom: 24px;
+                padding-bottom: 20px;
+            }
+
+            .name {
+                font-size: 22px;
+            }
+
+            .title {
+                font-size: 12px;
+            }
+
+            .contacts {
+                flex-direction: column;
+                gap: 4px;
+            }
+
+            .contacts span {
+                display: none;
+            }
+
+            .entry-top {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 2px;
+            }
+
+            .entry-meta {
+                flex-shrink: 1;
+                white-space: normal;
+            }
+        }
+
+        @media screen and (max-width: 360px) {
+            body {
+                padding: 20px 12px 48px;
+            }
         }
 
         @media print {
