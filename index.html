@@ -315,12 +315,24 @@
             color: var(--accent);
         }
 
+        .recent-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 14px;
+            padding-top: 12px;
+            border-top: 1px dashed var(--border);
+            font-size: 11px;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+        }
+
         .recent-list {
             display: flex;
             flex-direction: column;
-            gap: 8px;
-            padding-top: 8px;
-            border-top: 1px dashed var(--border);
+            gap: 4px;
+            padding-top: 6px;
         }
 
         .recent-row {
@@ -553,7 +565,6 @@
                     <div class="terminal-tabs" role="tablist">
                         <button type="button" class="tab-btn active" data-tab="workbench" role="tab" aria-selected="true">workbench</button>
                         <button type="button" class="tab-btn" data-tab="whoami" role="tab" aria-selected="false">whoami</button>
-                        <button type="button" class="tab-btn" data-tab="recent" role="tab" aria-selected="false">recent</button>
                     </div>
                 </div>
 
@@ -570,6 +581,13 @@
                             <span class="wb-dir">crypto/</span><span>AEAD vaults, memory zeroization, secret sharing</span>
                             <span class="wb-dir">firmware/</span><span>image unpackers, secure boot, serial framing</span>
                         </div>
+                        <div class="recent-header">
+                            <span>recent pushes</span>
+                            <span>live from github</span>
+                        </div>
+                        <div id="recent-list" class="recent-list">
+                            <span class="recent-desc">syncing latest public repos...</span>
+                        </div>
                     </div>
 
                     <div id="panel-whoami" class="panel" role="tabpanel">
@@ -580,12 +598,6 @@
 <span class="hi">   (|     | )</span>      focus : kernel internals, security, crypto
 <span class="hi">  /'\_   _/`\</span>      rules : fail closed, wipe secrets, explicit states
 <span class="hi">  \___)=(___/</span>      fact  : "Nurses Run" is a palindrome</pre>
-                    </div>
-
-                    <div id="panel-recent" class="panel" role="tabpanel">
-                        <div id="recent-list" class="recent-list">
-                            <span class="recent-desc">loading latest public pushes from github...</span>
-                        </div>
                     </div>
                 </div>
 
@@ -750,11 +762,9 @@
         const tabBtns = document.querySelectorAll('.tab-btn');
         const panels = {
             workbench: document.getElementById('panel-workbench'),
-            whoami: document.getElementById('panel-whoami'),
-            recent: document.getElementById('panel-recent')
+            whoami: document.getElementById('panel-whoami')
         };
 
-        let recentLoaded = false;
         tabBtns.forEach(btn => {
             btn.addEventListener('click', () => {
                 const target = btn.dataset.tab;
@@ -766,26 +776,54 @@
                 Object.entries(panels).forEach(([key, el]) => {
                     el.classList.toggle('active', key === target);
                 });
-                if (target === 'recent' && !recentLoaded) {
-                    loadRecentRepos();
-                }
             });
         });
 
-        // Live GitHub metadata (cached in sessionStorage, safe DOM nodes only)
+        const CACHE_TTL_MS = 60 * 1000;
+
+        function readCache(key) {
+            try {
+                const raw = sessionStorage.getItem(key);
+                if (!raw) return null;
+                const parsed = JSON.parse(raw);
+                if (!parsed || typeof parsed.ts !== 'number') return null;
+                if (Date.now() - parsed.ts > CACHE_TTL_MS) return null;
+                return parsed.data;
+            } catch {
+                return null;
+            }
+        }
+
+        function writeCache(key, data) {
+            try {
+                sessionStorage.setItem(key, JSON.stringify({ ts: Date.now(), data }));
+            } catch {
+                // Ignore storage quota errors
+            }
+        }
+
+        function formatRelativeTime(iso) {
+            if (!iso) return '';
+            const diffSec = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
+            if (diffSec < 60) return 'just now';
+            if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`;
+            if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`;
+            if (diffSec < 2592000) return `${Math.floor(diffSec / 86400)}d ago`;
+            return `${Math.floor(diffSec / 2592000)}mo ago`;
+        }
+
+        // Live GitHub metadata (short 60s TTL cache, safe DOM nodes only)
         async function loadGithubSummary() {
             const statEl = document.getElementById('repo-stat');
-            const cacheKey = 'gh_user_0xlazorr_v1';
+            const cacheKey = 'gh_user_0xlazorr_v2';
             try {
-                let data = null;
-                const cached = sessionStorage.getItem(cacheKey);
-                if (cached) {
-                    data = JSON.parse(cached);
-                } else {
-                    const res = await fetch('https://api.github.com/users/0xlazorr');
+                let data = readCache(cacheKey);
+                if (!data) {
+                    const res = await fetch('https://api.github.com/users/0xlazorr', { cache: 'no-store' });
                     if (res.ok) {
-                        data = await res.json();
-                        sessionStorage.setItem(cacheKey, JSON.stringify({ public_repos: data.public_repos }));
+                        const raw = await res.json();
+                        data = { public_repos: raw.public_repos };
+                        writeCache(cacheKey, data);
                     }
                 }
                 if (data && typeof data.public_repos === 'number') {
@@ -795,19 +833,17 @@
                 // Keep quiet static fallback
             }
         }
-        loadGithubSummary();
 
         async function loadRecentRepos() {
-            recentLoaded = true;
             const listEl = document.getElementById('recent-list');
-            const cacheKey = 'gh_recent_0xlazorr_v1';
+            const cacheKey = 'gh_recent_0xlazorr_v2';
             try {
-                let items = null;
-                const cached = sessionStorage.getItem(cacheKey);
-                if (cached) {
-                    items = JSON.parse(cached);
-                } else {
-                    const res = await fetch('https://api.github.com/users/0xlazorr/repos?sort=pushed&per_page=10');
+                let items = readCache(cacheKey);
+                if (!items) {
+                    const res = await fetch(
+                        'https://api.github.com/users/0xlazorr/repos?sort=pushed&per_page=10',
+                        { cache: 'no-store' }
+                    );
                     if (!res.ok) throw new Error('API unavailable');
                     const raw = await res.json();
                     items = raw
@@ -816,9 +852,10 @@
                         .map(r => ({
                             name: r.name,
                             url: r.html_url,
-                            lang: r.language || 'Code'
+                            lang: r.language || 'Code',
+                            pushed_at: r.pushed_at || ''
                         }));
-                    sessionStorage.setItem(cacheKey, JSON.stringify(items));
+                    writeCache(cacheKey, items);
                 }
 
                 listEl.textContent = '';
@@ -837,7 +874,8 @@
 
                     const right = document.createElement('span');
                     right.className = 'recent-lang';
-                    right.textContent = repo.lang;
+                    const ago = formatRelativeTime(repo.pushed_at);
+                    right.textContent = ago ? `${repo.lang} \u00b7 ${ago}` : repo.lang;
 
                     a.appendChild(left);
                     a.appendChild(right);
@@ -854,6 +892,9 @@
                 listEl.appendChild(a);
             }
         }
+
+        loadGithubSummary();
+        loadRecentRepos();
 
         function copyEmail() {
             const email = '107036465+0xlazorr@users.noreply.github.com';
